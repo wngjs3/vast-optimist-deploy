@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!inkling-constraints.txt
+!inkling-env.sh
+!run.sh
+!register-vast.sh
+!cache_bundle.py

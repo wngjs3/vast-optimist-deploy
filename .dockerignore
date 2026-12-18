@@ -4,4 +4,5 @@
 !inkling-env.sh
 !run.sh
 !register-vast.sh
+!prepare-models.sh
 !cache_bundle.py

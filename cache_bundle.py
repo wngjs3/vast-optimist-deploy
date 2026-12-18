@@ -28,14 +28,17 @@ REVISION_RECORD = {"optimist": POLICY_REV, "ltx": LTX_REV, "inkling": INKLING_RE
 
 
 def source_trees(hub, assets):
-    return {
-        hub / "blobs": Path("hf/hub/blobs"),
+    trees = {
         hub / POLICY: Path(f"hf/hub/{POLICY}"),
         hub / LTX: Path(f"hf/hub/{LTX}"),
         assets / f"ltx-{LTX_REV}": Path(f"assets/ltx-{LTX_REV}"),
-        assets / "inkling/blobs": Path("assets/inkling/blobs"),
         assets / "inkling" / INKLING: Path(f"assets/inkling/{INKLING}"),
     }
+    for source, target in ((hub / "blobs", "hf/hub/blobs"),
+                           (assets / "inkling/blobs", "assets/inkling/blobs")):
+        if source.is_dir():
+            trees[source] = Path(target)
+    return trees
 
 
 def inventory(trees):
@@ -67,16 +70,36 @@ def links_for(entries):
     return links
 
 
-def pack(trees, write_archive):
-    entries = inventory(trees)
-    links = links_for(entries)
+def describe(entries, links):
     for relative in map(Path, REQUIRED):
         if relative not in entries or not entries[relative].is_file():
             raise ValueError(f"Missing model file: {relative}")
     size = sum(info.st_size for path in entries.values()
                if stat.S_ISREG((info := path.lstat()).st_mode))
-    report = {"format": 1, "revisions": REVISION_RECORD, "payload_bytes": size,
-              "entries": len(entries), "relocatable_links": len(links)}
+    return {"format": 1, "revisions": REVISION_RECORD, "payload_bytes": size,
+            "entries": len(entries), "relocatable_links": len(links)}
+
+
+def seal(root):
+    root = root.resolve()
+    entries = inventory(source_trees(root / "hf/hub", root / "assets"))
+    links = links_for(entries)
+    report = describe(entries, links)
+    for name, target in links.items():
+        source = entries[name]
+        if os.readlink(source) != target:
+            source.unlink()
+            source.symlink_to(target)
+    pending = root / "bundle.json.incomplete"
+    pending.write_text(json.dumps(report))
+    pending.replace(root / MARKER)
+    check(root)
+
+
+def pack(trees, write_archive):
+    entries = inventory(trees)
+    links = links_for(entries)
+    report = describe(entries, links)
     if not write_archive:
         print(json.dumps(report, indent=2))
         return
@@ -118,12 +141,15 @@ def main():
         action = choices.add_parser(command)
         action.add_argument("--hub", type=Path, default=Path("/workspace/.hf_home/hub"))
         action.add_argument("--assets", type=Path, default=Path("/root/.cache/optimist"))
-    restore = choices.add_parser("check")
-    restore.add_argument("root", type=Path)
+    for command in ("check", "seal"):
+        restore = choices.add_parser(command)
+        restore.add_argument("root", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "check":
             check(args.root)
+        elif args.command == "seal":
+            seal(args.root)
         else:
             pack(source_trees(args.hub.resolve(), args.assets.resolve()), args.command == "archive")
     except (OSError, ValueError) as error:

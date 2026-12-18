@@ -63,6 +63,16 @@ bash /opt/optimist-deploy/register-vast.sh
 ```
 
 복원한 모델로 실행할 때는 Hugging Face 로그인이 필요 없습니다.
+백업이 없다면, 두 모델의 Hugging Face 접근 권한이 있는 계정으로 새 인스턴스에서
+아래 명령을 한 번 실행해 같은 캐시를 만들 수 있습니다. 다운로드 및 변환에는
+시간이 걸립니다. 토큰은 Vast 템플릿에 넣을 필요가 없습니다.
+
+```bash
+HF_HOME=/models/hf /opt/Optimist/.venv/bin/hf auth login
+bash /opt/optimist-deploy/prepare-models.sh
+bash /opt/optimist-deploy/register-vast.sh
+```
+
 두 서비스가 준비되면 새 인스턴스에서 확인합니다.
 
 ```bash

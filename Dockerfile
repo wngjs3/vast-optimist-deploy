@@ -14,5 +14,5 @@ RUN git init -q && git remote add origin https://github.com/MaxSobolMark/Optimis
     && UV_NO_CACHE=1 uv sync --locked --python /usr/bin/python3.12 --no-dev --extra gpu --extra maxdiffusion --extra webapp \
     && JAX_PLATFORMS=cpu .venv/bin/python -m scripts.release.launch --help
 
-COPY inkling-constraints.txt inkling-env.sh run.sh register-vast.sh cache_bundle.py /opt/optimist-deploy/
+COPY inkling-constraints.txt inkling-env.sh run.sh register-vast.sh prepare-models.sh cache_bundle.py /opt/optimist-deploy/
 RUN bash /opt/optimist-deploy/inkling-env.sh
